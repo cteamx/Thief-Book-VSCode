@@ -115,4 +115,29 @@ https://github.com/cteams/Thief-Book
 
 ![](./images/3.png)
 
+## KOReader Progress Sync
+
+Supports KOReader-compatible progress sync servers (kosync protocol).
+
+- `thiefBook.sync.enabled`: enable progress sync (default `false`)
+- `thiefBook.sync.serverUrl`: server URL, e.g. `http://127.0.0.1:7200`
+- `thiefBook.sync.username`: username
+- `thiefBook.sync.password`: plain password (hashed with MD5 automatically)
+- `thiefBook.sync.deviceName`: device name (default `VSCode`)
+- `thiefBook.sync.checksumMethod`: `auto`, `binary`, or `filename` (default `auto`)
+- `thiefBook.sync.documentId`: optional manual document ID override
+
+Progress is pushed in the background after page turns and pulled on startup/book switch. Manual commands: `thief-book.SyncPullProgress`, `thief-book.SyncPushProgress`.
+
+## OPDS Book Download
+
+Browse an OPDS 1.x catalog and download EPUB/TXT books.
+
+- `thiefBook.opds.url`: OPDS entry URL, e.g. `http://127.0.0.1:8083/opds`
+- `thiefBook.opds.username`: HTTP Basic auth username (optional)
+- `thiefBook.opds.password`: HTTP Basic auth password
+- `thiefBook.opds.downloadDir`: download directory (default `~/.thief-book/books`)
+
+Run `thief-book.OpenOPDSCatalog` from the command palette to browse and download.
+
 **Enjoy!**
