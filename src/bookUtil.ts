@@ -7,12 +7,13 @@ export class Book {
     curr_page_number: number = 1;
     page_size: number | undefined = 50;
     page = 0;
+    totalLength = 0;
     start = 0;
     end = this.page_size;
     filePath: string | undefined = "";
     extensionContext: ExtensionContext;
-    private cachedText: string = ""; // 缓存解析后的文本
-    private fileType: 'txt' | 'epub' | null = null; // 文件类型
+    private cachedText: string = ""; // Cached parsed text
+    private fileType: 'txt' | 'epub' | null = null; // File type
 
     constructor(extensionContext: ExtensionContext) {
         this.extensionContext = extensionContext;
@@ -47,6 +48,12 @@ export class Book {
             }
         } else if (type === "curr") {
             page = curr_page;
+            if (page < 1) {
+                page = 1;
+            }
+            if (page > this.page) {
+                page = this.page;
+            }
         }
 
         this.curr_page_number = page;
@@ -80,7 +87,7 @@ export class Book {
     }
 
     /**
-     * 检测文件类型
+     * Detect file type
      */
     private detectFileType(filePath: string): 'txt' | 'epub' {
         const ext = path.extname(filePath).toLowerCase();
@@ -91,11 +98,11 @@ export class Book {
     }
 
     /**
-     * 读取 TXT 文件
+     * Read TXT file
      */
     private readTxtFile(): string {
         if (this.filePath === "" || typeof (this.filePath) === "undefined") {
-            window.showWarningMessage("请填写TXT格式的小说文件路径 & Please fill in the path of the TXT format novel file");
+            window.showWarningMessage("Please fill in the path of the TXT format novel file");
             return "";
         }
 
@@ -110,16 +117,16 @@ export class Book {
     }
 
     /**
-     * 读取 EPUB 文件
+     * Read EPUB file
      */
     private async readEpubFile(): Promise<string> {
         if (this.filePath === "" || typeof (this.filePath) === "undefined") {
-            window.showWarningMessage("请填写EPUB格式的小说文件路径 & Please fill in the path of the EPUB format novel file");
+            window.showWarningMessage("Please fill in the path of the EPUB format novel file");
             return "";
         }
 
         try {
-            // 如果已缓存，直接返回
+            // Return cached text if available
             if (this.cachedText) {
                 return this.cachedText;
             }
@@ -128,7 +135,7 @@ export class Book {
             await parser.init();
             const text = parser.getText();
             
-            // 处理换行符
+            // Normalize line breaks
             var line_break = <string>workspace.getConfiguration().get('thiefBook.lineBreak');
             this.cachedText = text
                 .replace(/\n/g, line_break)
@@ -138,13 +145,13 @@ export class Book {
 
             return this.cachedText;
         } catch (error) {
-            window.showErrorMessage(`EPUB 文件解析失败: ${error}`);
+            window.showErrorMessage(`Failed to parse EPUB file: ${error}`);
             return "";
         }
     }
 
     /**
-     * 统一文件读取接口
+     * Unified file reading entry point
      */
     async readFile(): Promise<string> {
         if (!this.filePath) {
@@ -164,7 +171,7 @@ export class Book {
         const newFilePath = workspace.getConfiguration().get<string>('thiefBook.filePath', '');
         const newFileType = newFilePath ? this.detectFileType(newFilePath) : null;
         
-        // 文件类型改变时清除缓存
+        // Clear cache when the file type changes
         if (this.filePath !== newFilePath || this.fileType !== newFileType) {
             this.cachedText = "";
         }
@@ -181,6 +188,54 @@ export class Book {
         }
     }
 
+    private updateTotalLength(text: string) {
+        this.totalLength = text.length;
+    }
+
+    /** Get current reading progress (for KOReader sync) */
+    getProgressSnapshot(): { percentage: number; progress: string; totalPages: number } | null {
+        if (!this.totalLength || !this.page) {
+            return null;
+        }
+        const startOffset = Math.max(0, (this.curr_page_number - 1) * this.page_size!);
+        const percentage = Math.max(0, Math.min(1, startOffset / this.totalLength));
+        return {
+            percentage,
+            progress: this.curr_page_number.toString(),
+            totalPages: this.page,
+        };
+    }
+
+    /** Jump to the page matching a percentage (after pulling progress from the sync server) */
+    async jumpToPercentage(percentage: number): Promise<string> {
+        this.init();
+
+        let text = await this.readFile();
+        if (!text) {
+            return "";
+        }
+
+        this.getSize(text);
+        this.updateTotalLength(text);
+
+        const safePercentage = Math.max(0, Math.min(1, isFinite(percentage) ? percentage : 0));
+        let page = Math.floor(safePercentage * this.page) + 1;
+        if (page < 1) {
+            page = 1;
+        }
+        if (page > this.page) {
+            page = this.page;
+        }
+        this.curr_page_number = page;
+        this.getStartEnd();
+
+        var page_info = this.curr_page_number.toString() + "/" + this.page.toString();
+
+        this.updatePage();
+
+        return text.substring(this.start, this.end) + "    " + page_info;
+    }
+
     async getPreviousPage(): Promise<string> {
         this.init();
 
@@ -190,6 +245,7 @@ export class Book {
         }
 
         this.getSize(text);
+        this.updateTotalLength(text);
         this.getPage("previous");
         this.getStartEnd();
 
@@ -208,6 +264,7 @@ export class Book {
         }
 
         this.getSize(text);
+        this.updateTotalLength(text);
         this.getPage("next");
         this.getStartEnd();
 
@@ -227,6 +284,7 @@ export class Book {
         }
 
         this.getSize(text);
+        this.updateTotalLength(text);
         this.getPage("curr");
         this.getStartEnd();
 

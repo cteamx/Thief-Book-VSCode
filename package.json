@@ -51,6 +51,66 @@
 					"type": "string",
 					"default": "",
 					"description": "TXT或EPUB格式小说绝对路径 & Absolute Path of TXT or EPUB Format Novels"
+				},
+				"thiefBook.sync.enabled": {
+					"type": "boolean",
+					"default": false,
+					"description": "Enable KOReader progress sync"
+				},
+				"thiefBook.sync.serverUrl": {
+					"type": "string",
+					"default": "",
+					"description": "KOReader sync server URL, e.g. http://127.0.0.1:7200"
+				},
+				"thiefBook.sync.username": {
+					"type": "string",
+					"default": "",
+					"description": "Sync server username"
+				},
+				"thiefBook.sync.password": {
+					"type": "string",
+					"default": "",
+					"description": "Sync server plain password (hashed with MD5 automatically)"
+				},
+				"thiefBook.sync.deviceName": {
+					"type": "string",
+					"default": "VSCode",
+					"description": "Name of this device"
+				},
+				"thiefBook.sync.checksumMethod": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"binary",
+						"filename"
+					],
+					"default": "auto",
+					"description": "Document matching method: auto, binary (partial MD5), or filename (file name MD5)"
+				},
+				"thiefBook.sync.documentId": {
+					"type": "string",
+					"default": "",
+					"description": "Optional manual document ID override for the current book"
+				},
+				"thiefBook.opds.url": {
+					"type": "string",
+					"default": "",
+					"description": "OPDS catalog URL, e.g. http://127.0.0.1:8083/opds"
+				},
+				"thiefBook.opds.username": {
+					"type": "string",
+					"default": "",
+					"description": "OPDS username (HTTP Basic auth, optional)"
+				},
+				"thiefBook.opds.password": {
+					"type": "string",
+					"default": "",
+					"description": "OPDS password"
+				},
+				"thiefBook.opds.downloadDir": {
+					"type": "string",
+					"default": "",
+					"description": "OPDS download directory (defaults to ~/.thief-book/books)"
 				}
 			}
 		},
@@ -70,6 +130,18 @@
 			{
 				"command": "extension.getJumpingPage",
 				"title": "thief-book.JumpingBook"
+			},
+			{
+				"command": "extension.syncPullProgress",
+				"title": "thief-book.SyncPullProgress"
+			},
+			{
+				"command": "extension.syncPushProgress",
+				"title": "thief-book.SyncPushProgress"
+			},
+			{
+				"command": "extension.openOpdsCatalog",
+				"title": "thief-book.OpenOPDSCatalog"
 			}
 		],
 		"keybindings": [

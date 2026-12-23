@@ -8,10 +8,22 @@ declare module 'vscode' {
         workspaceState: any;
     }
 
+    export interface QuickPickItem {
+        label: string;
+        description?: string;
+        detail?: string;
+    }
+
     export namespace window {
         export function showWarningMessage(message: string): void;
         export function showErrorMessage(message: string): void;
+        export function showInformationMessage(message: string): void;
         export function setStatusBarMessage(text: string): void;
+        export function showQuickPick<T extends QuickPickItem>(items: T[] | Thenable<T[]>, options?: { placeHolder?: string }): Thenable<T | undefined>;
+    }
+
+    export interface ConfigurationChangeEvent {
+        affectsConfiguration(section: string): boolean;
     }
 
     export namespace workspace {
@@ -20,6 +32,7 @@ declare module 'vscode' {
             update(key: string, value: any, target?: boolean): Thenable<void>;
         }
         export function getConfiguration(section?: string, scope?: any): Configuration;
+        export function onDidChangeConfiguration(listener: (e: ConfigurationChangeEvent) => any): { dispose(): any };
     }
 
     export namespace commands {

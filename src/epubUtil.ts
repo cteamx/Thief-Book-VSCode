@@ -7,8 +7,7 @@ import * as xpath from "xpath";
 const DOMParser = xmldom.DOMParser;
 
 /**
- * EPUB 文件解析工具类
- * 负责解析 EPUB 文件并提取文本内容
+ * Utility class for parsing EPUB files and extracting text content
  */
 export class EpubParser {
     private epubPath: string;
@@ -22,30 +21,30 @@ export class EpubParser {
     }
 
     /**
-     * 初始化并解析 EPUB 文件
+     * Initialize and parse the EPUB file
      */
     async init(): Promise<void> {
         try {
-            // 读取 EPUB 文件（ZIP 格式）
+            // Read the EPUB file (ZIP format)
             const epubBuffer = fs.readFileSync(this.epubPath);
-            // 将 Buffer 转换为 Uint8Array 以兼容 JSZip
+            // Convert Buffer to Uint8Array for JSZip compatibility
             const uint8Array = new Uint8Array(epubBuffer);
             this.zip = await JSZip.loadAsync(uint8Array);
 
-            // 查找并解析 container.xml
+            // Locate and parse container.xml
             const containerFile = this.zip.file("META-INF/container.xml");
             if (!containerFile) {
-                throw new Error("无法找到 container.xml");
+                throw new Error("container.xml not found");
             }
             const containerXml = await containerFile.async("string");
 
-            // 提取 OPF 文件路径
+            // Extract the OPF file path
             const opfPath = this.extractOpfPath(containerXml);
             if (!opfPath) {
-                throw new Error("无法找到 OPF 文件路径");
+                throw new Error("OPF file path not found");
             }
 
-            // 读取并解析 OPF 文件
+            // Read and parse the OPF file
             const opfFile = this.zip.file(opfPath);
             if (opfFile) {
                 this.opfContent = await opfFile.async("string") || "";
@@ -54,15 +53,15 @@ export class EpubParser {
             }
             this.spineItems = this.extractSpineItems(this.opfContent, opfPath);
 
-            // 提取所有章节文本
+            // Extract text from all chapters
             this.textContent = await this.extractAllText();
         } catch (error) {
-            throw new Error(`EPUB 解析失败: ${error}`);
+            throw new Error(`Failed to parse EPUB: ${error}`);
         }
     }
 
     /**
-     * 从 container.xml 中提取 OPF 文件路径
+     * Extract the OPF file path from container.xml
      */
     private extractOpfPath(containerXml: string): string | null {
         try {
@@ -76,21 +75,21 @@ export class EpubParser {
             }
             return null;
         } catch (error) {
-            // 如果 xpath 失败，尝试简单的字符串匹配
+            // Fall back to a simple regex match if xpath fails
             const match = containerXml.match(/full-path="([^"]+)"/);
             return match ? match[1] : null;
         }
     }
 
     /**
-     * 从 OPF 文件中提取 spine 项目（章节顺序）
+     * Extract spine items (chapter order) from the OPF file
      */
     private extractSpineItems(opfContent: string, opfPath: string): string[] {
         const parser = new DOMParser();
         const doc = parser.parseFromString(opfContent, "text/xml");
         const opfDir = path.dirname(opfPath);
 
-        // 提取 manifest 中的文件映射
+        // Extract the manifest file map
         const manifest: { [id: string]: string } = {};
         const manifestNodes = doc.getElementsByTagName("item");
         for (let i = 0; i < manifestNodes.length; i++) {
@@ -98,13 +97,13 @@ export class EpubParser {
             const id = item.getAttribute("id");
             const href = item.getAttribute("href");
             if (id && href) {
-                // 处理相对路径
+                // Resolve relative paths
                 const fullPath = path.join(opfDir, href).replace(/\\/g, "/");
                 manifest[id] = fullPath;
             }
         }
 
-        // 提取 spine 顺序
+        // Extract spine order
         const spineItems: string[] = [];
         const spineNodes = doc.getElementsByTagName("itemref");
         for (let i = 0; i < spineNodes.length; i++) {
@@ -118,7 +117,7 @@ export class EpubParser {
     }
 
     /**
-     * 提取所有章节的文本内容
+     * Extract text content from all chapters
      */
     private async extractAllText(): Promise<string> {
         const allText: string[] = [];
@@ -138,8 +137,8 @@ export class EpubParser {
                     }
                 }
             } catch (error) {
-                // 跳过无法读取的章节
-                console.warn(`无法读取章节: ${itemPath}`, error);
+                // Skip unreadable chapters
+                console.warn(`Unable to read chapter: ${itemPath}`, error);
             }
         }
 
@@ -147,14 +146,14 @@ export class EpubParser {
     }
 
     /**
-     * 从 HTML/XHTML 中提取纯文本
+     * Extract plain text from HTML/XHTML
      */
     private extractTextFromHtml(html: string): string {
-        // 简单的 HTML 标签移除和文本提取
+        // Strip HTML tags and extract text
         let text = html
-            .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "") // 移除 script
-            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "") // 移除 style
-            .replace(/<[^>]+>/g, " ") // 移除所有 HTML 标签
+            .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "") // Remove script
+            .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "") // Remove style
+            .replace(/<[^>]+>/g, " ") // Remove all HTML tags
             .replace(/&nbsp;/g, " ")
             .replace(/&quot;/g, '"')
             .replace(/&amp;/g, "&")
@@ -165,15 +164,15 @@ export class EpubParser {
             .replace(/&#8221;/g, '"')
             .replace(/&#8211;/g, "-")
             .replace(/&#8212;/g, "--")
-            .replace(/&[a-z]+;/gi, " ") // 移除其他 HTML 实体
-            .replace(/\s+/g, " ") // 合并多个空格
+            .replace(/&[a-z]+;/gi, " ") // Remove other HTML entities
+            .replace(/\s+/g, " ") // Collapse whitespace
             .trim();
 
         return text;
     }
 
     /**
-     * 获取完整的文本内容
+     * Get the full text content
      */
     getText(): string {
         return this.textContent;
